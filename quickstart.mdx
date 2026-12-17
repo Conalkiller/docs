@@ -3,45 +3,71 @@ title: "Quickstart"
 description: "Begin with a guide on the fastest path to a successful outcome"
 ---
 
-Describe how someone begins using your product. What is the first thing they need to do? Are there any prerequisites?
-
-A quickstart should take someone from zero to using your product. They'll get a quick win and a sense of what they can accomplish.
+Spam Protection Bot is a self-serve Telegram moderation bot. It removes explicit content, nude profile photos, malware links, and coordinated spam bursts automatically. This guide takes you from zero to a protected group: create the bot, run it, and enable it in a group.
 
 ## Prerequisites
 
 Before you begin, you must have:
 
-- Requirement one (for example, Node.js 18+, a free account, an API key)
-- Requirement two (for example, a compatible device, a compatible browser, a compatible operating system)
+- Python 3.11 and a PostgreSQL database
+- A Telegram account, and a group where you are an admin
+- A host that can run a Python worker with a public HTTPS URL (the bot is designed for [Railway](https://railway.app/), but any similar host works)
+- (Optional) A Google Gemini API key, if you want AI moderation. Without a key, the free keyword rules still protect the group.
 
 ## Get started
 
 <Steps>
-  <Step title="Install">
-    Describe how to install your product or sign up.
+  <Step title="Create the bot">
+    In Telegram, open [@BotFather](https://t.me/BotFather) and run `/newbot`. Copy the bot token it gives you.
 
-    ```bash inline
-    npm install your-package
+    Then disable privacy mode so the bot can read group messages: run `/setprivacy` and choose **Disable**.
+  </Step>
+  <Step title="Install">
+    Clone the repository and install the dependencies.
+
+    ```bash
+    git clone <your-fork-url>
+    cd spam-bot
+    pip install -r requirements.txt
     ```
   </Step>
   <Step title="Configure">
-    Describe any setup or configuration needed before first use.
+    Copy `.env.example` to `.env` and fill in the required variables:
 
-    ```bash inline
-    your-cli init
+    | Variable | What it is |
+    | --- | --- |
+    | `BOT_TOKEN` | Telegram bot token from @BotFather |
+    | `DATABASE_URL` | PostgreSQL connection string |
+    | `ADMIN_TELEGRAM_IDS` | Comma-separated operator IDs (system alerts and `/stats`) |
+    | `KEY_ENCRYPTION_SECRET` | Fernet key that encrypts each group's Gemini key |
+    | `BASE_URL` | Public HTTPS URL of the bot (used to build the `/setkey` link) |
+
+    Generate `KEY_ENCRYPTION_SECRET` with:
+
+    ```bash
+    python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
     ```
+
+    <Warning>
+      Never commit your real `.env` file. It is gitignored, so keep it that way.
+    </Warning>
   </Step>
   <Step title="Run it">
-    Show the first thing a user does to see it working.
+    Create the database tables and start the bot. On Railway, add a PostgreSQL plugin, set the variables above, and deploy: the `Procfile` runs the same command.
 
-    ```bash inline
-    your-cli start
+    ```bash
+    python init_db.py && python -m spam_bot.main
     ```
+  </Step>
+  <Step title="Protect a group">
+    1. Add the bot to your group and make it an **admin** with **Delete messages** and **Ban users** permissions.
+    2. Run `/enable` inside the group.
+    3. (Optional) Run `/setkey` and follow the one-time link to store the group's Gemini key for AI moderation.
+
+    The bot now scans every new message and member. When it catches spam, the group's admins get an alert with **Ban** and **Unmute** buttons.
   </Step>
 </Steps>
 
 <Check>
-  Give people a way to get help. This could be a link to a support page, a chat with a customer support agent, or a forum for your product.
-
-  Example: Need help? Reach out to us at [support@yourcompany.com](mailto:support@yourcompany.com).
+  Need help? Run `/help` in Telegram for a usage guide, or join the [@ertagakech](https://t.me/ertagakech) channel.
 </Check>
